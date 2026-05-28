@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Redirecting...</title>
+    <script>
+        window.onload = function() {
+            var ropaId = '{{ ropa_id }}';
+            var target = '{{ target or '' }}';
+            var dpraIds = '{{ dpra_ids or '' }}';
+            if (ropaId) {
+                if (target === 'dpia' && dpraIds) {
+                    window.location.href = '/dpia/' + encodeURIComponent(ropaId) + '?dpra_ids=' + encodeURIComponent(dpraIds);
+                } else {
+                    window.location.href = '/ropa/' + encodeURIComponent(ropaId);
+                }
+            }
+        }
+    </script>
+</head>
+<body>
+    <p>Redirecting to RoPA ID: {{ ropa_id }}...</p>
+</body>
+</html>

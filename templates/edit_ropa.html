@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit RoPA Entry</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <style>
+        .container { margin-top: 24px; width: 100vw; max-width: 100vw !important; padding-left: 32px; padding-right: 32px; }
+        .form-label { font-weight: 500; }
+        .form-control, .btn { border-radius: 0.75rem !important; }
+        .btn-primary { background: #212529; border-color: #343a40; color: #f8f9fa; }
+        .btn-primary:hover { background: #343a40; color: #fff; }
+        .edit-btn { margin-left: 10px; }
+        .field-row { display: flex; align-items: center; margin-bottom: 1.5rem; }
+        .field-label { flex: 0 0 220px; font-weight: 500; }
+        .field-value { flex: 1; }
+        .save-row { text-align: center; margin-top: 2rem; }
+        .nav-pills .nav-link {
+            background: #f3f3f3;
+            color: #212529;
+            border: 1px solid #e0e0e0;
+        }
+        .nav-pills .nav-link.active {
+            background: #fff;
+            color: #212529;
+            border: 2px solid #212529;
+        }
+        .editing-field {
+            background-color: #fff3cd !important; /* Bootstrap warning background */
+            border-color: #ffc107 !important;
+        }
+        /* Loading spinner overlay */
+        #loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.8);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+    <script>
+        let lastEdited = null;
+        function enableEdit(field) {
+            // Remove highlight and set readonly for any previously edited field
+            if (lastEdited) {
+                lastEdited.setAttribute('readonly', true);
+                lastEdited.classList.remove('editing-field');
+            }
+            var textarea = document.getElementById('input-' + field);
+            textarea.removeAttribute('readonly');
+            textarea.classList.add('editing-field');
+            textarea.focus();
+            lastEdited = textarea;
+        }
+        // On form submit, remove highlight from all fields
+        document.addEventListener('DOMContentLoaded', function() {
+            var form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('submit', function() {
+                    document.querySelectorAll('.editing-field').forEach(function(el) {
+                        el.classList.remove('editing-field');
+                        el.setAttribute('readonly', true);
+                    });
+                    lastEdited = null;
+                });
+            }
+            // Hide loading overlay after 1.2 seconds
+            setTimeout(function() {
+                document.getElementById('loading-overlay').style.display = 'none';
+            }, 1200); // Show spinner for 1.2 seconds
+        });
+        // Show loading overlay on navigation tab click
+        document.querySelectorAll('.nav-link').forEach(function(link) {
+            link.addEventListener('click', function(e) {
+                document.getElementById('loading-overlay').style.display = 'flex';
+            });
+        });
+    </script>
+</head>
+<body>
+<!-- Loading spinner overlay -->
+<div id="loading-overlay">
+    <div class="spinner-border text-dark" style="width:4rem;height:4rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <div class="ms-3">Loading, please wait...</div>
+</div>
+
+<div class="row mb-4" style="justify-content:center;">
+    <div class="col-auto">
+        <ul class="nav nav-pills" style="gap: 16px;">
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/ropa') %}active{% endif %} rounded-4 px-4 py-3 d-flex flex-column align-items-center" href="/ropa/{{ ropa_id }}{% if request.args.get('dpra_ids') %}?dpra_ids={{ request.args.get('dpra_ids') }}{% endif %}">
+                    <span>RoPA DB</span>
+                    <small class="text-muted">All RoPA entries</small>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/dpra') %}active{% endif %} rounded-4 px-4 py-3 d-flex flex-column align-items-center position-relative" href="/dpra/{{ ropa_id }}{% if request.args.get('dpra_ids') %}?dpra_ids={{ request.args.get('dpra_ids') }}{% endif %}">
+                    <span>DPRA</span>
+                    <small class="text-muted">Data Protection Risk Assessment</small>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/dpia') %}active{% endif %} rounded-4 px-4 py-3 d-flex flex-column align-items-center" href="/dpia/{{ ropa_id }}{% if request.args.get('dpra_ids') %}?dpra_ids={{ request.args.get('dpra_ids') }}{% endif %}">
+                    <span>DPIA</span>
+                    <small class="text-muted">Data Protection Impact Assessment</small>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/lia') %}active{% endif %} rounded-4 px-4 py-3 d-flex flex-column align-items-center" href="/lia/{{ ropa_id }}{% if request.args.get('dpra_ids') %}?dpra_ids={{ request.args.get('dpra_ids') }}{% endif %}">
+                    <span>LIA</span>
+                    <small class="text-muted">Legitimate Interest Assessment</small>
+                </a>
+            </li>
+        </ul>
+    </div>
+</div>
+<div class="container shadow p-4 bg-light rounded">
+    <h2 class="mb-4 text-center">Edit RoPA Entry: {{ ropa_id }}</h2>
+    {% if request.path.startswith('/dpra') and dpra_linked_total_count is defined %}
+        <div class="alert alert-secondary" role="alert">
+            Linked DPRA records found: {{ dpra_linked_total_count }}
+        </div>
+    {% endif %}
+    {% if request.path.startswith('/dpra') and dpra_tab_ids %}
+        <ul class="nav nav-pills mb-3" style="gap: 8px;">
+            {% for dpra_id in dpra_tab_ids %}
+            <li class="nav-item">
+                <a class="nav-link {% if dpra_id == selected_dpra_id %}active{% endif %}" href="/dpra/{{ ropa_id }}?dpra_id={{ dpra_id }}{% if request.args.get('dpra_ids') %}&dpra_ids={{ request.args.get('dpra_ids') }}{% endif %}">DPRA {{ dpra_id }}</a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if dpra_tab_ids|length == 1 %}
+            <div class="text-muted mb-3">Only one linked DPRA record is available for this RoPA ID.</div>
+        {% endif %}
+    {% elif request.path.startswith('/dpra') %}
+        <div class="text-muted mb-3">No linked DPRA records found for this RoPA ID.</div>
+    {% endif %}
+    {% if request.path.startswith('/ropa') %}
+        <div class="alert alert-info" role="alert">
+            <strong>Linked DPRA IDs:</strong>
+            {% if linked_dpra_ids %}
+                {{ linked_dpra_ids|join(', ') }}
+            {% else %}
+                None
+            {% endif %}
+        </div>
+    {% endif %}
+    {% if msg %}
+    <div class="alert alert-success">{{ msg }}</div>
+    {% endif %}
+    <form method="post">
+        {% if request.path.startswith('/dpra') and selected_dpra_id %}
+            <input type="hidden" name="selected_dpra_id" value="{{ selected_dpra_id }}">
+        {% endif %}
+        <ul class="nav nav-tabs mb-3" id="editTab" role="tablist">
+            {% for tab in tab_data %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if loop.first %}active{% endif %}" id="tab-{{ loop.index0 }}-tab" data-bs-toggle="tab" data-bs-target="#tab-{{ loop.index0 }}" type="button" role="tab" aria-controls="tab-{{ loop.index0 }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ tab.name }}</button>
+            </li>
+            {% endfor %}
+        </ul>
+        <div class="tab-content" id="editTabContent">
+            {% for tab in tab_data %}
+            <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="tab-{{ loop.index0 }}" role="tabpanel" aria-labelledby="tab-{{ loop.index0 }}-tab">
+                {% for field in tab.field_values %}
+                <div class="field-row">
+                    <div class="field-label">{{ field.display }}</div>
+                    <div class="field-value">
+                        <textarea class="form-control d-inline-block" id="input-{{ field.code|replace(' ', '_')|replace('.', '_') }}" name="{{ field.code }}" rows="10" readonly style="resize:vertical; min-height:38px;">{{ field.value }}</textarea>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </form>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

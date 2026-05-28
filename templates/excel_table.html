@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Excel Table Viewer</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <style>
+        .container { margin-top: 40px; }
+        .form-control, .btn, .nav-link, .table, th, td { border-radius: 0.75rem !important; }
+        .form-control, .btn { background: #fff; color: #212529; border: 1px solid #343a40; }
+        .form-control:focus { background: #fff; color: #212529; border-color: #495057; }
+        .btn-primary { background: #212529; border-color: #343a40; color: #f8f9fa; }
+        .btn-primary:hover { background: #343a40; color: #fff; }
+        .nav-tabs { border-bottom: 2px solid #343a40; }
+        .nav-tabs .nav-link { color: #212529; background: #fff; border: 1px solid #343a40; }
+        .nav-tabs .nav-link.active { background: #f8f9fa; color: #212529; border-bottom: 2px solid #212529; }
+        table { border-collapse: collapse; width: 100%; background: #fff; color: #212529; }
+        th, td { border: 1px solid #343a40; padding: 8px; text-align: center; }
+        th { background: #e9ecef; color: #212529; }
+        .table-hover tbody tr:hover { background: #f1f3f4; color: #212529; }
+        .table-responsive { border-radius: 0.75rem; overflow: hidden; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2 class="mb-4">Excel Table Viewer</h2>
+    <form class="row g-3 mb-4" method="get" action="/">
+        <div class="col-auto">
+            <input type="text" class="form-control" name="ropa_id" placeholder="Enter RoPA ID" value="{{ ropa_id|default('') }}">
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary mb-3">Show</button>
+        </div>
+    </form>
+    <ul class="nav nav-tabs" id="myTab" role="tablist">
+        {% for tab in tab_data %}
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {% if loop.first %}active{% endif %}" id="tab-{{ loop.index0 }}-tab" data-bs-toggle="tab" data-bs-target="#tab-{{ loop.index0 }}" type="button" role="tab" aria-controls="tab-{{ loop.index0 }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ tab.name }}</button>
+        </li>
+        {% endfor %}
+    </ul>
+    <div class="tab-content" id="myTabContent">
+        {% for tab in tab_data %}
+        <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="tab-{{ loop.index0 }}" role="tabpanel" aria-labelledby="tab-{{ loop.index0 }}-tab">
+            <div class="table-responsive mt-3">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            {% for i in range(tab.data|length) %}
+                                <th>Record {{ i+1 }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for col_idx, col in enumerate(tab.columns) %}
+                        <tr>
+                            <th>{{ col }}</th>
+                            {% for row in tab.data %}
+                                <td>{{ row[col_idx] }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
